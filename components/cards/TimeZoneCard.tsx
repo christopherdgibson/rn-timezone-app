@@ -49,9 +49,8 @@ export default function TimeZoneCard({timeZoneNames, time, overrideTime, setOver
     const styles = makeStyles(theme);
     const [compareZone, setCompareZone] = useState<CompareZoneProps>({timeZone: timeZoneDefault ?? "GMT", utcOffset: 0});
     const [apiError, setApiError] = useState<string | null>(null);
-    // const [isTimeSelectOpen, setIsTimeSelectOpen] = useState<boolean>(false);
     
-    const baseTime = useMemo(()=>overrideTime ?? time, [overrideTime]);
+    const baseTime = overrideTime ?? time;
     const adjustment = useMemo(()=>(compareZone?.utcOffset ?? 0) * 60000, [compareZone?.utcOffset]);
     const timeZoneLocals = refreshTimeZoneLocals(compareZone?.timeZone, compareZone?.utcOffset);
     const currentHour = timeZoneLocals?.timeHours ?? 0;
@@ -60,7 +59,6 @@ export default function TimeZoneCard({timeZoneNames, time, overrideTime, setOver
 
     // Handle initial mount
     useEffect(() => {
-        // Confirm re-render for savings/debugging
         handleZoneSelect(timeZoneDefault ?? "GMT");
     }, []);
 
@@ -250,22 +248,8 @@ export default function TimeZoneCard({timeZoneNames, time, overrideTime, setOver
                                 max={settings.use24Hour ? 23 : 12}
                                 onOptionSelect={
                                     (hours) => {
-                                        // const hours24 = settings.use24Hour ? hours : getHours24h(hours, isPm);
-                                        // const tzParts = timeZoneParts(baseTime, timeZoneLocals?.timeZoneName ?? "UTC");
-                                        // const newUtcMs = partsToUTC(tzParts, { hour: hours24 }) - adjustment;
-                                        // const newTime = new Date(newUtcMs);
-                                        
-                                        // // Recalculate offset for the new time to handle DST transitions
-                                        // const freshOffset = getTimezoneOffset(compareZone?.timeZone ?? "GMT", newTime);
-                                        // const freshAdjustment = freshOffset * 60000;
-                                        // const correctedMs = partsToUTC(tzParts, { hour: hours24 }) - freshAdjustment;
-                                        
-                                        // setOverrideTime(new Date(correctedMs));
-                                        // console.log('utc NewDate: ', new Date(correctedMs));
-
                                         const hours24 = settings.use24Hour ? hours : getHours24h(hours, isPm);
                                         const tzParts = timeZoneParts(baseTime, timeZoneLocals?.timeZoneName ?? "UTC");
-                                      
                                         const utcMs = partsToUTC(tzParts, {hour: hours24}) - adjustment;
                                        
                                         setOverrideTime(new Date(utcMs));
@@ -301,18 +285,19 @@ export default function TimeZoneCard({timeZoneNames, time, overrideTime, setOver
                             {!settings.use24Hour && 
                                 <View style={styles.clockAmPmToggle}>
                                     <Text style={styles.clockAmPm}>{isPm ? 'pm' : 'am'}</Text>
-                                    {Platform.OS === 'web' ?
+                                    {Platform.OS === 'web' ? (
                                         <CustomSwitch value={isPm}
-                                        onValueChange={handleAmPmToggle}
-                                        theme={theme} />
-                                        :
-                                        <Switch
-                                        value={isPm}
-                                        onValueChange={handleAmPmToggle}
-                                        thumbColor={theme.accentPrimary}
-                                        trackColor={{ false: theme.bgSelected, true: theme.accentSecondary }}
+                                            onValueChange={handleAmPmToggle}
+                                            theme={theme}
                                         />
-                                    }
+                                    ) : (
+                                        <Switch
+                                            value={isPm}
+                                            onValueChange={handleAmPmToggle}
+                                            thumbColor={theme.accentPrimary}
+                                            trackColor={{ false: theme.bgSelected, true: theme.accentSecondary }}
+                                        />
+                                    )}
                                 </View>
                             }
                             {overrideTime !== null &&
@@ -320,30 +305,22 @@ export default function TimeZoneCard({timeZoneNames, time, overrideTime, setOver
                                     style={styles.btnThemePrimary}
                                     onPress={() => {
                                         setOverrideTime(null);
-                                        //setIsTimeSelectOpen(false);
                                     }}
                                 >
                                     <Text style={styles.primaryText}>Reset</Text>
                                 </TouchableOpacity>
                             }
                         </View>
-                        {/* <View style={styles.textSwapContainer}> */}
-                            <View style={styles.clockTzRow}>
-                                <Text style={styles.clockTzBadge}>
-                                {timeZoneLocals?.timeZoneShort}
-                                </Text>
-                                <Text style={styles.clockTzLong}>
-                                {timeZoneLocals?.timeZoneLong}
-                                </Text>
-                            </View>
-                            {/* <View style={[styles.textSpacer, styles.clockTzRow]}>
-                                <Text style={styles.clockTzBadge}>CEST</Text>
-                                <Text style={styles.clockTzLong}>Central European Summer Time</Text>
-                            </View>
-                        </View> */}
+                        <View style={styles.clockTzRow}>
+                            <Text style={styles.clockTzBadge}>
+                            {timeZoneLocals?.timeZoneShort}
+                            </Text>
+                            <Text style={styles.clockTzLong}>
+                            {timeZoneLocals?.timeZoneLong}
+                            </Text>
+                        </View>
                     </View>
                 </View>
-                {/* {apiError && <Text style={styles.apiError}>{apiError}</Text>} */}
             </View>
         </LinearGradient>
     );
