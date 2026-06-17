@@ -44,6 +44,7 @@ export default function CustomDropdown<T extends string | number>({ style, fontS
 
   const searchRef = useRef<string>(search);
   const windowMeasurementsRef = useRef(windowMeasurements);
+  const scrollViewRef = useRef<View>(null);
   const originalPos = useRef<typeof dropdownPos | null>(null);
   const opensUpwardRef = useRef<boolean>(false);
   const maxHeight = 500;
@@ -74,29 +75,38 @@ export default function CustomDropdown<T extends string | number>({ style, fontS
     const showSub = Keyboard.addListener('keyboardDidShow', (e) => {
       const keyboardHeight = e.endCoordinates.height;
       const screenHeight = e.endCoordinates.screenY;
-      setDropdownPos(prev => {
-        let dropdownHeight = prev.height;
-        if (opensUpwardRef.current && prev.top !== undefined) {
+
+      if (opensUpwardRef.current) {
+        scrollViewRef.current?.measure((x, y, width, height) => {
           let bottom = windowMeasurementsRef.current.spaceBelow + windowMeasurementsRef.current.height - keyboardHeight;
+          let dropdownHeight = height;
           if (bottom < 0) {
-            dropdownHeight = Math.min(prev.height, screenHeight - 50);
-            bottom = 0;
+              dropdownHeight = Math.min(height, screenHeight - 50);
+              bottom = 0;
           }
-          return { ...prev, top: undefined, bottom: bottom, height: dropdownHeight};
-        } else if (prev.top !== undefined) {
-          if (prev.top + prev.height > screenHeight) {
-            dropdownHeight = windowMeasurementsRef.current.screenHeight - keyboardHeight - prev.top - 10;
+          setDropdownPos(prev => ({
+              ...prev,
+              top: undefined,
+              bottom: bottom,
+              height: dropdownHeight
+          }));
+        });
+      } else {
+        setDropdownPos(prev => {
+          let dropdownHeight = prev.height;
+          if (prev.top !== undefined && prev.top + prev.height > screenHeight) {
+              dropdownHeight = windowMeasurementsRef.current.screenHeight - keyboardHeight - prev.top - 10;
           }
-          return {...prev, height: dropdownHeight};
-        }
-        return prev;
-      });
+          return { ...prev, height: dropdownHeight };
+        });
+      }
     });
 
     const hideSub = Keyboard.addListener('keyboardDidHide', () => {
       if (searchRef.current === '' || !opensUpwardRef.current) {
         setDropdownPos(prev => originalPos.current ?? prev);
-      } else {
+      } 
+      else {
         setDropdownPos({...originalPos.current, top: undefined,
           bottom: windowMeasurementsRef.current.spaceBelow + windowMeasurementsRef.current.height
           } as DropdownPositionProperties);
@@ -160,7 +170,7 @@ export default function CustomDropdown<T extends string | number>({ style, fontS
             onPress={() => closeDropdown()}
             activeOpacity={1}
           />
-          <View style={[styles.dropdownContent, modalPosition, opensUpward && { flexDirection: 'column-reverse' }]}>
+          <View ref={scrollViewRef} style={[styles.dropdownContent, modalPosition, opensUpward && { flexDirection: 'column-reverse' }]}>
             <TextInput
               style={styles.dropdownSearch}
               value={search}
@@ -168,6 +178,16 @@ export default function CustomDropdown<T extends string | number>({ style, fontS
               keyboardType={keyboardType}
               placeholder="Search..."
               placeholderTextColor={theme.fontSubtle}
+              // onBlur={() => {scrollViewRef.current?.measure((x, y, width, height) => {
+              //   if (opensUpwardRef.current && originalPos.current) {
+              //       setDropdownPos(prev => ({
+              //           ...prev,
+              //           top: windowMeasurementsRef.current.spaceAbove - height,
+              //           bottom: undefined,
+              //       }));
+              //     }
+              // });
+              // }}
               autoFocus={false}
             />
             <ScrollView>
